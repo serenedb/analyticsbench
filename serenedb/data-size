@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+: "${SERENED_DATA_DIR:=${PWD}/serened_data}"
+
+du -sb --exclude=wal "$SERENED_DATA_DIR" | awk '{print $1}'

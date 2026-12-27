@@ -1,0 +1,5 @@
+**/*.parquet
+**/*.log
+**/*.partial.json
+*/serened_data/
+*/serened.pid
