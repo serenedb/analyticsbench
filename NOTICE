@@ -1,16 +1,55 @@
-TPCBench
+AnalyticsBench
 Copyright 2026 SereneDB GmbH
 
 Licensed under the Apache License, Version 2.0. See the repository's
 top-level LICENSE for the full text.
 
-The queries in */queries/tpch.sql and */queries/tpcds.sql are the TPC-H and
-TPC-DS queries as DuckDB's tpch and tpcds extensions ship them
-(https://github.com/duckdb/duckdb, MIT), written one per line. They come from
-the TPC-H and TPC-DS specifications of the Transaction Processing Performance
-Council (https://www.tpc.org), whose End User License Agreement covers them.
-Results produced here are derived from TPC-H and TPC-DS: they are not TPC
-results and cannot be compared with them.
+Queries adapted from other projects, written one per line:
+- tpch.sql, tpcds.sql: DuckDB's tpch and tpcds extensions
+  (https://github.com/duckdb/duckdb, MIT), from the TPC-H and TPC-DS
+  specifications of the Transaction Processing Performance Council
+  (https://www.tpc.org), whose End User License Agreement covers them.
+- job.sql: the Join Order Benchmark as DuckDB's benchmark/imdb_plan_cost ships it
+  (https://github.com/duckdb/duckdb, MIT).
+- jsonbench.sql, taxi.sql, and the files and columns in lib/datasets/taxi.sh:
+  adapted from DuckDB's benchmark/jsonbench and benchmark/taxi
+  (https://github.com/duckdb/duckdb, MIT).
+- mgbench.sql: https://github.com/crottyan/mgbench, MIT.
+- coffeeshop.sql, and the data generator in lib/datasets/coffeeshop.sh:
+  https://github.com/JosueBogran/coffeeshopdatageneratorv2, MIT.
+- ssb.sql: the Star Schema Benchmark (O'Neil, O'Neil, Chen, Revilak, 2009) over
+  one flat table.
+
+The parts under the MIT License:
+Copyright 2018-2026 Stichting DuckDB Foundation
+Copyright (c) 2019 Andrew Crotty
+Copyright (c) 2025 JosueBogran
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Results here are derived from TPC-H and TPC-DS: they are not TPC results and
+cannot be compared with them.
+
+Data is downloaded when a dataset is prepared, under its own terms: the IMDb
+snapshot under IMDb's non-commercial terms, HM Land Registry's price paid data
+under the Open Government Licence v3.0, US Bureau of Transportation Statistics
+on-time data, New York City taxi trip records, and Bluesky's public event stream.
 
 The runner shape (./install, ./start, ./stop, ./check, ./load, ./query,
 ./data-size, ./benchmark.sh) follows ClickHouse/ClickBench

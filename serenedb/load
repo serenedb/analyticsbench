@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${TPCBENCH_DATA_DIR:?TPCBENCH_DATA_DIR must be the generated dataset}"
+: "${ANALYTICSBENCH_DATA_DIR:?ANALYTICSBENCH_DATA_DIR must be the prepared dataset}"
+: "${ANALYTICSBENCH_BENCHMARK:?}"
 : "${PGHOST:=127.0.0.1}"
 : "${PGPORT:=5497}"
 
-shopt -s nullglob
-files=( "$TPCBENCH_DATA_DIR"/part0/*.parquet )
-(( ${#files[@]} > 0 )) || { echo "no parquet files in $TPCBENCH_DATA_DIR/part0" >&2; exit 1; }
+columns() {
+    case "$ANALYTICSBENCH_BENCHMARK.$1" in
+        jsonbench.bluesky) echo "j::VARIANT AS j" ;;
+        *) echo "*" ;;
+    esac
+}
 
-for f in "${files[@]}"; do
-    t=$(basename "$f" .parquet)
-    printf "CREATE TABLE %s AS SELECT * FROM read_parquet('%s/part*/%s.parquet');\n" "$t" "$TPCBENCH_DATA_DIR" "$t"
+shopt -s nullglob
+files=( "$ANALYTICSBENCH_DATA_DIR"/part*/*.parquet )
+(( ${#files[@]} > 0 )) || { echo "no parquet files in $ANALYTICSBENCH_DATA_DIR" >&2; exit 1; }
+tables=$(for f in "${files[@]}"; do basename "$f" .parquet; done | sort -u)
+
+for t in $tables; do
+    printf "CREATE TABLE %s AS SELECT %s FROM read_parquet('%s/part*/%s.parquet');\n" \
+        "$t" "$(columns "$t")" "$ANALYTICSBENCH_DATA_DIR" "$t"
 done | psql -h "$PGHOST" -p "$PGPORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q
