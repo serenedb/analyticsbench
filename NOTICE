@@ -51,7 +51,8 @@ snapshot under IMDb's non-commercial terms, HM Land Registry's price paid data
 under the Open Government Licence v3.0, US Bureau of Transportation Statistics
 on-time data, New York City taxi trip records, and Bluesky's public event stream.
 
-The runner shape (./install, ./start, ./stop, ./check, ./load, ./query,
-./data-size, ./benchmark.sh) follows ClickHouse/ClickBench
-(https://github.com/ClickHouse/ClickBench) and serenedb/searchbench
-(https://github.com/serenedb/searchbench).
+The driver, lib/benchmark.sh, is adapted from serenedb/searchbench
+(https://github.com/serenedb/searchbench, Apache-2.0). As its NOTICE says, the
+scripts of a system (./install, ./start, ./stop, ./check, ./load, ./query,
+./data-size, ./benchmark.sh) are a design pattern of ClickBench
+(https://github.com/ClickHouse/ClickBench), with no source code from it.

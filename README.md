@@ -1,11 +1,9 @@
 # AnalyticsBench
 
 Analytical SQL benchmarks over many datasets, run in one way and with results in
-one format: the set of [ClickHouse's versions benchmark](https://benchmark.clickhouse.com/versions/),
-without ClickBench itself, which has [its own repository](https://github.com/serenedb/ClickBench).
+one format, by the driver of [SearchBench](https://github.com/serenedb/searchbench).
 Each system loads the same prepared data, then every query runs once cold, after
-the system restarts and the page cache is dropped, and twice hot, as in
-[SearchBench](https://github.com/serenedb/searchbench).
+the system restarts and the page cache is dropped, and twice hot.
 
 ## Datasets
 
