@@ -1,0 +1,18 @@
+TPCBench
+Copyright 2026 SereneDB GmbH
+
+Licensed under the Apache License, Version 2.0. See the repository's
+top-level LICENSE for the full text.
+
+The queries in */queries/tpch.sql and */queries/tpcds.sql are the TPC-H and
+TPC-DS queries as DuckDB's tpch and tpcds extensions ship them
+(https://github.com/duckdb/duckdb, MIT), written one per line. They come from
+the TPC-H and TPC-DS specifications of the Transaction Processing Performance
+Council (https://www.tpc.org), whose End User License Agreement covers them.
+Results produced here are derived from TPC-H and TPC-DS: they are not TPC
+results and cannot be compared with them.
+
+The runner shape (./install, ./start, ./stop, ./check, ./load, ./query,
+./data-size, ./benchmark.sh) follows ClickHouse/ClickBench
+(https://github.com/ClickHouse/ClickBench) and serenedb/searchbench
+(https://github.com/serenedb/searchbench).

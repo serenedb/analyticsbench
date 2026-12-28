@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${TPCBENCH_DATA_DIR:?TPCBENCH_DATA_DIR must be the generated dataset}"
+: "${PGHOST:=127.0.0.1}"
+: "${PGPORT:=5497}"
+
+shopt -s nullglob
+files=( "$TPCBENCH_DATA_DIR"/part0/*.parquet )
+(( ${#files[@]} > 0 )) || { echo "no parquet files in $TPCBENCH_DATA_DIR/part0" >&2; exit 1; }
+
+for f in "${files[@]}"; do
+    t=$(basename "$f" .parquet)
+    printf "CREATE TABLE %s AS SELECT * FROM read_parquet('%s/part*/%s.parquet');\n" "$t" "$TPCBENCH_DATA_DIR" "$t"
+done | psql -h "$PGHOST" -p "$PGPORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${PGHOST:=127.0.0.1}"
+: "${PGPORT:=5497}"
+
+v=$(psql -h "$PGHOST" -p "$PGPORT" -U postgres -d postgres -tA \
+        -c "SELECT (regexp_match(version(), 'SereneDB ([^)]+)'))[1];" 2>/dev/null \
+        | tr -d '[:space:]') || v=""
+echo "${v:-unknown}"
