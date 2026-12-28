@@ -5,24 +5,28 @@ set -euo pipefail
 
 : "${ENGINE_NAME:?ENGINE_NAME must be set by the benchmark.sh of the engine}"
 : "${ENGINE_TAGS:=[\"$ENGINE_NAME\"]}"
-: "${TPCBENCH_DATASET:=tpch_sf1}"
-: "${TPCBENCH_DATA_DIR:?TPCBENCH_DATA_DIR must be set to a root data directory (no default)}"
-: "${TPCBENCH_TRIES:=3}"
-: "${TPCBENCH_RESTART:=yes}"
-: "${TPCBENCH_QUERY_TIMEOUT:=600}"
-: "${TPCBENCH_COLD_TIMEOUT:=$TPCBENCH_QUERY_TIMEOUT}"
-: "${TPCBENCH_MACHINE:=}"
-
-[[ "$TPCBENCH_DATASET" =~ ^(tpch|tpcds)_sf([0-9]+(\.[0-9]+)?)$ ]] \
-    || { echo "ERROR: TPCBENCH_DATASET is tpch_sf<N> or tpcds_sf<N>, not $TPCBENCH_DATASET" >&2; exit 1; }
-TPCBENCH_BENCHMARK="${BASH_REMATCH[1]}"
-TPCBENCH_SCALE="${BASH_REMATCH[2]}"
-TPCBENCH_DATA_DIR="${TPCBENCH_DATA_DIR%/}/${TPCBENCH_DATASET}"
-: "${TPCBENCH_QUERIES:=queries/${TPCBENCH_BENCHMARK}.sql}"
-: "${TPCBENCH_RESULTS:=results/${ENGINE_NAME,,}_${TPCBENCH_DATASET}${TPCBENCH_MACHINE:+_$TPCBENCH_MACHINE}.json}"
-export TPCBENCH_DATASET TPCBENCH_BENCHMARK TPCBENCH_SCALE TPCBENCH_DATA_DIR
+: "${ANALYTICSBENCH_DATASET:=tpch_sf1}"
+: "${ANALYTICSBENCH_DATA_DIR:?ANALYTICSBENCH_DATA_DIR must be set to a root data directory (no default)}"
+: "${ANALYTICSBENCH_TRIES:=3}"
+: "${ANALYTICSBENCH_RESTART:=yes}"
+: "${ANALYTICSBENCH_QUERY_TIMEOUT:=600}"
+: "${ANALYTICSBENCH_COLD_TIMEOUT:=$ANALYTICSBENCH_QUERY_TIMEOUT}"
+: "${ANALYTICSBENCH_MACHINE:=}"
 
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+ANALYTICSBENCH_BENCHMARK="${ANALYTICSBENCH_DATASET%%_*}"
+ANALYTICSBENCH_SIZE="${ANALYTICSBENCH_DATASET#"$ANALYTICSBENCH_BENCHMARK"}"
+ANALYTICSBENCH_SIZE="${ANALYTICSBENCH_SIZE#_}"
+[[ -f "$LIB_DIR/datasets/$ANALYTICSBENCH_BENCHMARK.sh" ]] || {
+    echo "ERROR: no benchmark $ANALYTICSBENCH_BENCHMARK in lib/datasets, there are:" \
+         "$(cd "$LIB_DIR/datasets" && ls *.sh | sed 's/\.sh$//' | tr '\n' ' ')" >&2
+    exit 1
+}
+ANALYTICSBENCH_DATA_DIR="${ANALYTICSBENCH_DATA_DIR%/}/${ANALYTICSBENCH_DATASET}"
+: "${ANALYTICSBENCH_QUERIES:=queries/${ANALYTICSBENCH_BENCHMARK}.sql}"
+: "${ANALYTICSBENCH_RESULTS:=results/${ENGINE_NAME,,}_${ANALYTICSBENCH_DATASET}${ANALYTICSBENCH_MACHINE:+_$ANALYTICSBENCH_MACHINE}.json}"
+export ANALYTICSBENCH_DATASET ANALYTICSBENCH_BENCHMARK ANALYTICSBENCH_SIZE ANALYTICSBENCH_DATA_DIR
 
 ts()   { date '+%Y-%m-%d %H:%M:%S'; }
 log()  { printf '[%s] [INFO]  %s\n' "$(ts)" "$*" >&2; }
@@ -30,8 +34,8 @@ warn() { printf '[%s] [WARN]  %s\n' "$(ts)" "$*" >&2; }
 die()  { printf '[%s] [ERROR] %s\n' "$(ts)" "$*" >&2; exit 1; }
 
 command -v jq >/dev/null 2>&1 || die "missing required binary: jq"
-[[ "$TPCBENCH_QUERY_TIMEOUT" =~ ^[0-9]+$ && "$TPCBENCH_COLD_TIMEOUT" =~ ^[0-9]+$ ]] \
-    || die "TPCBENCH_QUERY_TIMEOUT and TPCBENCH_COLD_TIMEOUT must be whole seconds"
+[[ "$ANALYTICSBENCH_QUERY_TIMEOUT" =~ ^[0-9]+$ && "$ANALYTICSBENCH_COLD_TIMEOUT" =~ ^[0-9]+$ ]] \
+    || die "ANALYTICSBENCH_QUERY_TIMEOUT and ANALYTICSBENCH_COLD_TIMEOUT must be whole seconds"
 
 check_loop() {
     local i
@@ -63,7 +67,7 @@ flush_caches() {
 }
 
 cold_cycle() {
-    if [[ "$TPCBENCH_RESTART" != "yes" ]]; then
+    if [[ "$ANALYTICSBENCH_RESTART" != "yes" ]]; then
         flush_caches
         return 0
     fi
@@ -91,9 +95,9 @@ run_one_query() {
 
     cold_cycle
 
-    for i in $(seq 1 "$TPCBENCH_TRIES"); do
-        local cap="$TPCBENCH_QUERY_TIMEOUT"
-        [[ $i -eq 1 ]] && cap="$TPCBENCH_COLD_TIMEOUT"
+    for i in $(seq 1 "$ANALYTICSBENCH_TRIES"); do
+        local cap="$ANALYTICSBENCH_QUERY_TIMEOUT"
+        [[ $i -eq 1 ]] && cap="$ANALYTICSBENCH_COLD_TIMEOUT"
         local runner=(./query)
         if [[ "$cap" -gt 0 ]] && command -v timeout >/dev/null 2>&1; then
             runner=(timeout -k 10 "${cap}s" ./query)
@@ -101,7 +105,7 @@ run_one_query() {
         if raw=$(printf '%s\n' "$query" | "${runner[@]}" 2>&1 1>"$stdout_file"); then
             timing=$(parse_timing "$raw")
             [[ -z "$timing" ]] && timing="null"
-            rows=$(printf '%s\n' "$raw" | grep -oE 'TPCBENCH_ROWS=[0-9]+' | tail -n1 | cut -d= -f2)
+            rows=$(printf '%s\n' "$raw" | grep -oE 'ANALYTICSBENCH_ROWS=[0-9]+' | tail -n1 | cut -d= -f2)
             if [[ -z "$rows" ]]; then
                 rows=$(grep -c '' "$stdout_file" 2>/dev/null) || rows=0
             fi
@@ -118,8 +122,8 @@ run_one_query() {
         results+=("$timing")
 
         if [[ "$rows" == "timeout" ]]; then
-            while (( ${#results[@]} < TPCBENCH_TRIES )); do
-                results+=("$TPCBENCH_QUERY_TIMEOUT")
+            while (( ${#results[@]} < ANALYTICSBENCH_TRIES )); do
+                results+=("$ANALYTICSBENCH_QUERY_TIMEOUT")
             done
             warn "${id}: timed out on try ${i}, skipping the remaining tries"
             break
@@ -156,9 +160,9 @@ get_os_name() {
 
 write_json() {
     jq -n --arg system "$ENGINE_NAME" --arg version "$version" --arg os "$os_name" --arg date "$date_str" \
-        --arg dataset "$TPCBENCH_DATASET" --arg machine "$TPCBENCH_MACHINE" --argjson tags "$ENGINE_TAGS" \
+        --arg dataset "$ANALYTICSBENCH_DATASET" --arg machine "$ANALYTICSBENCH_MACHINE" --argjson tags "$ENGINE_TAGS" \
         --argjson load_time "$load_secs" --argjson data_size "$data_size" \
-        --argjson query_timeout "$TPCBENCH_QUERY_TIMEOUT" --argjson cold_timeout "$TPCBENCH_COLD_TIMEOUT" \
+        --argjson query_timeout "$ANALYTICSBENCH_QUERY_TIMEOUT" --argjson cold_timeout "$ANALYTICSBENCH_COLD_TIMEOUT" \
         --argjson result "${result_json}]" --argjson query_tags "${qtags_json}]" \
         '{system: $system, version: $version, os: $os, date: $date, dataset: $dataset}
          + (if $machine == "" then {} else {machine: $machine} end)
@@ -168,17 +172,17 @@ write_json() {
 
 main() {
     log "engine     : $ENGINE_NAME"
-    log "dataset    : $TPCBENCH_DATASET"
-    log "data dir   : $TPCBENCH_DATA_DIR"
-    log "queries    : $TPCBENCH_QUERIES"
-    log "tries      : $TPCBENCH_TRIES (the first after a restart and dropped caches: $TPCBENCH_RESTART)"
-    log "query cap  : ${TPCBENCH_COLD_TIMEOUT}s cold, ${TPCBENCH_QUERY_TIMEOUT}s warm"
-    log "results    : $TPCBENCH_RESULTS"
+    log "dataset    : $ANALYTICSBENCH_DATASET"
+    log "data dir   : $ANALYTICSBENCH_DATA_DIR"
+    log "queries    : $ANALYTICSBENCH_QUERIES"
+    log "tries      : $ANALYTICSBENCH_TRIES (the first after a restart and dropped caches: $ANALYTICSBENCH_RESTART)"
+    log "query cap  : ${ANALYTICSBENCH_COLD_TIMEOUT}s cold, ${ANALYTICSBENCH_QUERY_TIMEOUT}s warm"
+    log "results    : $ANALYTICSBENCH_RESULTS"
 
-    [[ -f "$TPCBENCH_QUERIES" ]] || die "queries file not found: $TPCBENCH_QUERIES"
+    [[ -f "$ANALYTICSBENCH_QUERIES" ]] || die "queries file not found: $ANALYTICSBENCH_QUERIES"
 
-    log "==> generate"
-    "${LIB_DIR}/generate"
+    log "==> prepare"
+    "${LIB_DIR}/prepare"
 
     log "==> install"
     ./install
@@ -202,12 +206,12 @@ main() {
     data_size=$(./data-size)
     log "load time: ${load_secs}s  data size: ${data_size} bytes"
 
-    mkdir -p "$(dirname "$TPCBENCH_RESULTS")"
-    QUERY_LOG="${TPCBENCH_RESULTS%.json}.results.log"
+    mkdir -p "$(dirname "$ANALYTICSBENCH_RESULTS")"
+    QUERY_LOG="${ANALYTICSBENCH_RESULTS%.json}.results.log"
     : > "$QUERY_LOG"
 
     local result_json="[" qtags_json="[" id="" row
-    local partial="${TPCBENCH_RESULTS%.json}.partial.json"
+    local partial="${ANALYTICSBENCH_RESULTS%.json}.partial.json"
     write_json "$partial"
 
     while IFS= read -r query; do
@@ -216,7 +220,7 @@ main() {
             continue
         fi
         [[ -z "${query// }" || "$query" =~ ^[[:space:]]*-- ]] && continue
-        [[ -n "$id" ]] || die "a query in $TPCBENCH_QUERIES has no '-- Qnn' line above it"
+        [[ -n "$id" ]] || die "a query in $ANALYTICSBENCH_QUERIES has no '-- Qnn' line above it"
         log "==> ${id}: ${query:0:80}..."
         row=$(run_one_query "$query" "$id")
         log "    ${id} runs: $row"
@@ -225,14 +229,14 @@ main() {
         qtags_json+=$(jq -nc --arg id "$id" '{id: $id}')
         id=""
         write_json "$partial"
-    done < "$TPCBENCH_QUERIES"
+    done < "$ANALYTICSBENCH_QUERIES"
 
     log "==> stop"
     ./stop >/dev/null 2>&1 || true
 
     write_json "$partial"
-    mv "$partial" "$TPCBENCH_RESULTS"
-    log "wrote $TPCBENCH_RESULTS"
+    mv "$partial" "$ANALYTICSBENCH_RESULTS"
+    log "wrote $ANALYTICSBENCH_RESULTS"
 }
 
 main "$@"

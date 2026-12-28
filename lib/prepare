@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${ANALYTICSBENCH_DATA_DIR:?}"
+: "${ANALYTICSBENCH_BENCHMARK:?}"
+SIZE="${ANALYTICSBENCH_SIZE:-}"
+SIZES=""
+
+LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1090
+source "$LIB_DIR/datasets/$ANALYTICSBENCH_BENCHMARK.sh"
+[[ "$SIZE" =~ ^(${SIZES})$ ]] || {
+    echo "ERROR: $ANALYTICSBENCH_BENCHMARK takes the size ${SIZES:-none}, not '${SIZE}'" >&2
+    exit 1
+}
+
+[[ -f "$ANALYTICSBENCH_DATA_DIR/.complete" ]] && exit 0
+
+if [[ -z "${ANALYTICSBENCH_SHELL:-}" ]]; then
+    : "${SERENED_BIN:?ANALYTICSBENCH_SHELL or SERENED_BIN must be set: serenedb shell prepares the data}"
+    ANALYTICSBENCH_SHELL="$(dirname "$SERENED_BIN")/serenedb"
+    [[ -x "$ANALYTICSBENCH_SHELL" ]] || ANALYTICSBENCH_SHELL=$(readlink -f "$SERENED_BIN")
+fi
+
+WORK="$ANALYTICSBENCH_DATA_DIR.preparing"
+DOWNLOADS="$ANALYTICSBENCH_DATA_DIR.downloads"
+rm -rf "$WORK"
+mkdir -p "$WORK" "$DOWNLOADS"
+
+step() { printf '[%s] [INFO]  prepare %s: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$ANALYTICSBENCH_DATASET" "$*" >&2; }
+
+shell() { (cd "$WORK" && "$ANALYTICSBENCH_SHELL" shell -no-agent -c "$1" >/dev/null); }
+
+fetch() {
+    [[ -s "$2" ]] || curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "$2.partial" "$1"
+    [[ -s "$2" ]] || mv "$2.partial" "$2"
+}
+
+prepare
+rm -rf "$ANALYTICSBENCH_DATA_DIR"
+mv "$WORK" "$ANALYTICSBENCH_DATA_DIR"
+rm -rf "$DOWNLOADS"
+touch "$ANALYTICSBENCH_DATA_DIR/.complete"
+step "ready"

@@ -23,7 +23,7 @@ fi
 
 rows=$(printf '%s\n' "$out" | grep -oE '^\([0-9]+ rows?\)$' | grep -oE '[0-9]+' | tail -n1)
 [[ -z "$rows" ]] && rows=0
-printf 'TPCBENCH_ROWS=%s\n' "$rows" >&2
+printf 'ANALYTICSBENCH_ROWS=%s\n' "$rows" >&2
 
 printf '%s\n' "$out" \
     | grep -vE '^(Timing is on\.$|Time: |\([0-9]+ rows?\)$)' \
