@@ -13,7 +13,7 @@ prepare() {
                    \"DestCityName\" AS dest_city, \"DestState\" AS dest_state,
                    nullif(\"DepDelay\", '')::DOUBLE::INTEGER AS dep_delay,
                    nullif(\"ArrDelayMinutes\", '')::DOUBLE::INTEGER AS arr_delay_minutes
-            FROM read_csv('$DOWNLOADS/$y.csv.gz', header = true, all_varchar = true))
+            FROM read_csv('$DOWNLOADS/$y.csv.gz', header = true, all_varchar = true, encoding = 'latin-1'))
             TO 'part$y/ontime.parquet' (FORMAT parquet);"
         rm -f "$DOWNLOADS/$y.csv.gz"
     done

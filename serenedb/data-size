@@ -4,4 +4,4 @@ cd "$(dirname "$0")"
 
 : "${SERENED_DATA_DIR:=${PWD}/serened_data}"
 
-du -sb --exclude=wal "$SERENED_DATA_DIR" | awk '{print $1}'
+{ du -sb --exclude=wal "$SERENED_DATA_DIR" 2>/dev/null || true; } | awk '{print $1}'
