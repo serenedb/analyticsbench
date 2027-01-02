@@ -18,7 +18,12 @@ files=( "$ANALYTICSBENCH_DATA_DIR"/part*/*.parquet )
 (( ${#files[@]} > 0 )) || { echo "no parquet files in $ANALYTICSBENCH_DATA_DIR" >&2; exit 1; }
 tables=$(for f in "${files[@]}"; do basename "$f" .parquet; done | sort -u)
 
-for t in $tables; do
-    printf "CREATE TABLE %s AS SELECT %s FROM read_parquet('%s/part*/%s.parquet');\n" \
-        "$t" "$(columns "$t")" "$ANALYTICSBENCH_DATA_DIR" "$t"
-done | psql -h "$PGHOST" -p "$PGPORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q
+{
+    for t in $tables; do
+        printf "CREATE TABLE %s AS SELECT %s FROM read_parquet('%s/part*/%s.parquet');\n" \
+            "$t" "$(columns "$t")" "$ANALYTICSBENCH_DATA_DIR" "$t"
+    done
+    printf 'VACUUM (FLUSH_TABLE) %s;\n' $tables
+    echo 'SET sdb_compact_target_segments = 8;'
+    printf 'VACUUM (COMPACT_TABLE) %s;\n' $tables
+} | psql -h "$PGHOST" -p "$PGPORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q
